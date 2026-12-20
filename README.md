@@ -1,58 +1,116 @@
 # Doc-Drift Guard
 
-**Doc-Drift Guard** is an Atlassian Forge app for Jira and Confluence that detects documentation drift between a Jira issue description and its linked Confluence page before release.
+**A live verification and freshness layer for Jira + Confluence, built on Atlassian Forge.**
 
-Instead of manually checking whether release notes or documentation match engineering updates, Doc-Drift Guard surfaces a **Readiness Score**, highlights missing or synced key terms directly inside the Jira Issue Panel, and lets teams re-verify changes in one click.
+Teams and AI assistants often trust outdated documentation as if it were current. Doc-Drift Guard checks, live, whether the Confluence page linked to a Jira ticket actually matches the latest engineering update **and how old that page is**. The answer is either *"Verified as of <date>"* or a clear warning: *"Stale: latest verified data unavailable."*
+
+It runs as a panel directly inside the Jira ticket, so the check happens where the work happens.
 
 ---
 
-## Problem It Solves
+## Why This Matters
 
-During fast release cycles, developers often update Jira tickets (adding breaking changes, migrations, or security updates) while linked Confluence release notes stay outdated. This creates confusion for QA, support, and API consumers.
+AI tools have a well-known habit: when they can't find current information, they confidently return old information anyway.
 
-Doc-Drift Guard catches this gap directly inside Jira so releases don't ship with outdated documentation.
+- Ask for open job applications and you may get a form that stopped accepting responses long ago.
+- Ask for current openings and you may get a listing that has been sitting on a site for two or three years.
+
+The honest answer would be: *"This is the data I found, and it is as of <date>. I don't have anything newer that I can verify."*
+
+The same failure happens inside engineering teams. A developer updates a Jira ticket with a breaking change, while the linked release notes in Confluence stay outdated. QA, support, API consumers and AI assistants then rely on documentation that is quietly wrong.
+
+Doc-Drift Guard applies one principle to the place where we can build it fully on Atlassian tools:
+
+> **Verify against the live source, show the date, and admit when the data is stale.**
+
+Jira is treated as the source where the latest engineering updates are written. Confluence is the documentation that must be checked against it.
 
 ---
 
 ## Key Features
 
-- **Jira Issue Panel (`jira:issuePanel`)**: Embedded directly inside Jira tickets with a clear status view.
-- **Automated Drift Detection**: Reads the Jira issue description (Atlassian Document Format) and compares it against the linked Confluence page content.
-- **Readiness Score**: Calculates a live percentage score (`0%–100%`) based on how many critical release terms are synced across both Jira and Confluence.
-- **Actionable Feedback**: Lists exactly which keywords are missing from Confluence and which ones are already in sync.
-- **One-Click Re-verification**: Clicking **Re-verify Now** re-runs the check immediately after updating the Confluence page.
-- **Event Trigger Support**: Includes a `jira:updated:issue` trigger (`avi:jira:updated:issue`) to listen for issue updates.
+- **Jira Issue Panel (`jira:issuePanel`):** runs inside the ticket with a clear status view.
+- **Live drift detection:** fetches the current Jira description and the linked Confluence page through Atlassian's REST APIs at the moment you open the panel. Nothing is cached or assumed.
+- **Readiness Score (0%–100%):** based on how many release-critical terms mentioned in Jira are also present in Confluence.
+- **Freshness verdict:** compares the last-updated timestamps of the Jira issue and the Confluence page, and shows a **"Verified as of"** time. A page older than 90 days is flagged as stale, and a stale page is never reported as "All In Sync", even if its keywords match.
+- **Synonym-aware matching:** "database migration" counts as "db migration", and "rate limiting" counts as "rate limit". Confluence HTML is stripped before comparing, so formatting does not cause false misses.
+- **One-click Jira comment:** posts the drift report (missing items, page age, verification time) onto the ticket so the team can act on it.
+- **One-click re-verification:** after updating Confluence, **Re-verify Now** re-runs the check against fresh data.
+- **Event trigger support:** includes an `avi:jira:updated:issue` trigger for issue updates.
 
 ---
 
 ## How It Works
 
-1. **Fetch Jira Issue**: Calls `/rest/api/3/issue/{issueKey}` and extracts plain text from the issue description's ADF structure.
-2. **Find Linked Confluence Page**: Calls `/rest/api/3/issue/{issueKey}/remotelink` and parses the Confluence `pageId` from the link metadata/URL.
-3. **Read Confluence Content**: Calls `/wiki/api/v2/pages/{pageId}?body-format=storage` to retrieve the page title and body.
-4. **Check Keywords & Score**: Evaluates the following release-critical keywords (case-insensitive) whenever they appear in the Jira description:
-   - `refresh token`
-   - `db migration`
-   - `rate limit`
-   - `breaking change`
-5. **Render Status in Jira UI**:
-   - **Warning (`Doc-Drift Detected`)** if any keyword present in Jira is missing from Confluence.
-   - **Success (`All In Sync (Ready for Release)`)** when all matched keywords are present in both places (or `100%` when none of the tracked keywords appear in the Jira description).
-   - **Info (`No Confluence Page Linked`)** if the ticket does not yet have a linked Confluence page.
+1. **Fetch the Jira issue.** Calls `/rest/api/3/issue/{issueKey}` and extracts plain text from the description (Atlassian Document Format), plus the issue's `updated` timestamp.
+2. **Find the linked Confluence page.** Calls `/rest/api/3/issue/{issueKey}/remotelink` and parses the `pageId` from the link metadata or URL.
+3. **Read the Confluence page.** Calls `/wiki/api/v2/pages/{pageId}?body-format=storage` for the title, body and `version.createdAt`.
+4. **Check release-critical terms.** For each tracked term that appears in the Jira description, checks whether the Confluence page contains it (or a synonym):
+
+   | Term | Also matches |
+   |---|---|
+   | `refresh token` | `token refresh` |
+   | `db migration` | `database migration`, `schema migration` |
+   | `rate limit` | `rate limiting`, `throttling` |
+   | `breaking change` | `breaking changes`, `backward incompatible` |
+
+5. **Check freshness.**
+
+   | Freshness | Rule |
+   |---|---|
+   | `fresh` | Page updated within 90 days and not older than the latest Jira update |
+   | `behind` | Page is older than the latest Jira update |
+   | `stale` | Page last updated more than 90 days ago |
+
+6. **Render the verdict in Jira.**
+
+   | Verdict | When |
+   |---|---|
+   | **All In Sync (Ready for Release)** | All tracked terms match and the page is not stale |
+   | **Doc-Drift Detected** | A term in Jira is missing from Confluence |
+   | **Stale Documentation** | Terms match, but the page is older than the threshold |
+   | **No Confluence Page Linked** | The ticket has no linked Confluence page |
+
+---
+
+## Demo Screenshots
+
+| Doc-Drift Detected | All In Sync | Stale Documentation |
+|---|---|---|
+| ![Drift Detected](assets/drift-detected.png) | ![All In Sync](assets/all-in-sync.png) | ![Stale Doc](assets/stale-doc.png) |
+
+**Demo video:** <ADD LINK HERE>
+
+---
+
+## Usage / Demo Flow
+
+1. Create a Jira ticket whose description mentions release terms (for example `refresh token`, `db migration`, `rate limit`, `breaking change`).
+2. Link a Confluence page (for example *Release Notes - v1.0*) to the ticket.
+3. Open the **Doc-Drift Guard** panel on the ticket.
+4. See the **Readiness Score** (for example **67%**), the **Doc-Drift Detected** warning, and exactly which terms are missing.
+5. Click **Post drift report to Jira** to leave the findings as a comment for the team.
+6. Update and publish the Confluence page with the missing terms.
+7. Click **Re-verify Now**. The score becomes **100%**, the verdict changes to **All In Sync**, and the panel shows the new "Verified as of" time.
 
 ---
 
 ## Architecture & Project Structure
 
-```text
+```
 doc-drift-guard/
 ├── manifest.yml            # Forge modules, permissions, runtime & app ID
 ├── src/
 │   ├── index.js            # App entry point (exports handler & trigger run)
 │   ├── resolvers/
-│   │   └── index.js        # Backend checkDrift resolver (Jira & Confluence REST APIs)
+│   │   └── index.js        # checkDrift + postComment resolvers (Jira & Confluence REST APIs)
 │   └── frontend/
+<<<<<<< HEAD
 │       └── index.jsx       # React UI Kit frontend (Badge, SectionMessage, Re-verify button)
+=======
+│       └── index.jsx       # Forge UI Kit panel (score, freshness, verdict, actions)
+├── assets/                 # Demo screenshots
+>>>>>>> 13a1dbb (Update)
 └── package.json
 ```
 
