@@ -54,6 +54,8 @@ doc-drift-guard/
 │   └── frontend/
 │       └── index.jsx       # React UI Kit frontend (Badge, SectionMessage, Re-verify button)
 └── package.json
+```
 
+## Demo Screenshots
 ![Drift Detected](assets/drift-detected.png)
 ![All In Sync](assets/all-in-sync.png)
