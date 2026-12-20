@@ -1,0 +1,40 @@
+modules:
+  macro:
+    - key: doc-drift-guard-hello-world-macro
+      resource: main
+      render: native
+      resolver:
+        function: resolver
+      title: doc-drift-guard
+  jira:issuePanel:
+    - key: doc-drift-guard-issue-panel
+      resource: main
+      render: native
+      resolver:
+        function: resolver
+      title: Doc-Drift Guard
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  trigger:
+    - key: jira-issue-updated-trigger
+      function: issue-updated-handler
+      events:
+        - avi:jira:updated:issue
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: issue-updated-handler
+      handler: index.run
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:page:confluence
+app:
+  runtime:
+    name: nodejs26.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/eb45c6ad-9b36-47d0-9982-e7ef09063621

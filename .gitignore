@@ -1,0 +1,29 @@
+# Dependencies & build output
+node_modules/
+dist/
+build/
+
+# Forge local cache
+/.forge/
+
+# Environment variables & secrets
+.env
+.env.*
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Large media files (keep demo videos out of git)
+*.mp4
+*.mov
+*.avi
+*.flv
+*.wmv
+*.tiff
