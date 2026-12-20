@@ -56,6 +56,100 @@ doc-drift-guard/
 └── package.json
 ```
 
+---
+
+## Tech Stack
+
+- **Platform**: Atlassian Forge (`nodejs26.x`, `arm64`, 256 MB memory)
+- **Frontend**: Forge UI Kit (`@forge/react`, `@forge/bridge`, `render: native`)
+- **Backend**: Forge Resolvers (`@forge/resolver`, `@forge/api`)
+- **Modules**: `jira:issuePanel`, `macro`, `trigger` (`avi:jira:updated:issue`)
+- **Permissions / Scopes**:
+  - `read:jira-work`
+  - `write:jira-work`
+  - `read:page:confluence`
+
+---
+
+## Setup & Installation
+
+### Prerequisites
+
+- Node.js installed locally
+- Atlassian Forge CLI installed (`npm install -g @forge/cli`)
+- An Atlassian developer account with a Jira + Confluence cloud site
+
+### Local Setup & Deployment
+
+> **Note:** If you are deploying your own copy of this app, run `forge register` first to generate your own `app.id` in `manifest.yml`.
+
+1. **Install dependencies**
+
+   ```bash
+   npm install
+   ```
+
+2. **Log in to Forge CLI**
+
+   ```bash
+   forge login
+   ```
+
+3. **Deploy the app**
+
+   ```bash
+   forge deploy
+   ```
+
+4. **Install on your Atlassian site**
+
+   Install on both Jira and Confluence on the same site when prompted:
+
+   ```bash
+   forge install
+   ```
+
+   To upgrade an existing installation after manifest/scope changes:
+
+   ```bash
+   forge install --upgrade
+   ```
+
+5. **Run locally for development (optional)**
+
+   ```bash
+   forge tunnel
+   ```
+
+---
+
+## Usage / Demo Flow
+
+1. Create or open a Jira ticket containing release keywords in its description (e.g., `refresh token`, `db migration`, `rate limit`, `breaking change`).
+2. Link a Confluence page (e.g., *Release Notes - v1.0*) to that Jira ticket.
+3. Click the **Doc-Drift Guard** icon/panel on the Jira ticket.
+4. Observe the **Readiness Score** and **Doc-Drift Detected** warning listing any missing keywords.
+5. Update and publish the linked Confluence page with the missing terms.
+6. Return to the Jira ticket and click **Re-verify Now** — the score updates to `100%` and switches to **All In Sync (Ready for Release)**.
+
 ## Demo Screenshots
+
 ![Drift Detected](assets/drift-detected.png)
 ![All In Sync](assets/all-in-sync.png)
+
+---
+
+## Known Limitations & Future Roadmap
+
+- Currently performs keyword-based drift detection against a fixed list of four terms (`refresh token`, `db migration`, `rate limit`, `breaking change`).
+- Planned improvements:
+  - Semantic / AI-powered diffing between Jira descriptions and Confluence docs
+  - Configurable custom keyword rules per project
+  - Automated Jira comments or workflow checks when drift is detected
+  - Support for checking multiple linked Confluence pages at once
+
+---
+
+## License
+
+This project is licensed under the MIT License.
