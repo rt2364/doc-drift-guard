@@ -194,6 +194,8 @@ doc-drift-guard/
 
 ![Drift Detected](assets/drift-detected.png)
 ![All In Sync](assets/all-in-sync.png)
+![Stale-Documentation](assets/stale.png)
+Stale state shown by temporarily lowering the threshold to demonstrate the warning.
 
 ---
 
