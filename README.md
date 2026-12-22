@@ -79,7 +79,7 @@ Jira is treated as the source where the latest engineering updates are written. 
 |---|---|---|
 | ![Drift Detected](assets/drift-detected.png) | ![All In Sync](assets/all-in-sync.png) | ![Stale Doc](assets/stale-doc.png) |
 
-**Demo video:** <ADD LINK HERE>
+**Demo video:** (https://youtu.be/pDDVCwkyk1U)
 
 ---
 
